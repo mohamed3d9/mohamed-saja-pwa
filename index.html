@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>محمد وسجى — Widgetable</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#ff5c93" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="محمد وسجى" />
+  <link rel="apple-touch-icon" href="./icon-192.svg" />
+
+  <style>
+    :root {
+      --bg: #fff5f9;
+      --card: rgba(255, 255, 255, 0.94);
+      --ink: #2b1d35;
+      --muted: #7a6484;
+      --accent: #ff5c93;
+      --accent-2: #8b5cf6;
+      --accent-soft: #ffe4ef;
+      --ok: #16a34a;
+      --ok-soft: #dcfce7;
+      --warn: #ea580c;
+      --warn-soft: #ffedd5;
+      --border: #f3d7e6;
+      --radius: 26px;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+
+    body {
+      margin: 0;
+      background: linear-gradient(160deg, #ffe8f1 0%, #f5ecff 52%, #fff8fb 100%);
+      color: var(--ink);
+      min-height: 100vh;
+      padding: 18px 14px 48px;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    .hearts-bg { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+    .heart {
+      position: absolute; bottom: -40px; color: rgba(255, 92, 147, 0.24);
+      animation: floatHeart linear infinite; user-select: none;
+    }
+    @keyframes floatHeart {
+      0% { transform: translateY(0) scale(0.85) rotate(-8deg); opacity: 0; }
+      15% { opacity: 1; }
+      85% { opacity: 1; }
+      100% { transform: translateY(-112vh) scale(1.15) rotate(12deg); opacity: 0; }
+    }
+
+    .splash {
+      position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 20px;
+      background: radial-gradient(circle at top, #ffd9e8 0%, #efe4ff 55%, #fff5f9 100%);
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+    .splash.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+    .splash-card {
+      width: 100%; max-width: 390px; text-align: center;
+      background: rgba(255, 255, 255, 0.94); border: 2px solid rgba(255, 255, 255, 0.9);
+      border-radius: 32px; padding: 28px 20px; box-shadow: 0 20px 45px rgba(139, 92, 246, 0.16);
+    }
+    .monogram {
+      display: inline-flex; align-items: center; gap: 10px; padding: 15px 24px; border-radius: 26px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff;
+      font-size: 2.2rem; font-weight: 900; box-shadow: 0 12px 26px rgba(255, 92, 147, 0.35);
+    }
+    .monogram span.plus { font-size: 1.45rem; opacity: 0.92; }
+
+    .app { position: relative; z-index: 1; max-width: 440px; margin: 0 auto; display: grid; gap: 14px; }
+
+    .presence-toast {
+      background: #1b1329; color: #fff; border-radius: 18px; padding: 10px 14px;
+      font-size: 0.84rem; font-weight: 800; display: none; align-items: center; justify-content: space-between;
+      border: 1px solid rgba(134, 239, 172, 0.45);
+    }
+    .presence-toast.show { display: flex; }
+
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .mini-ms {
+      width: 42px; height: 42px; border-radius: 15px; display: grid; place-items: center;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; font-weight: 900; font-size: 0.88rem;
+    }
+    .topbar h1 { margin: 0; font-size: 1.08rem; font-weight: 900; }
+    .topbar small { color: var(--muted); font-size: 0.76rem; }
+
+    .badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px;
+      font-size: 0.76rem; font-weight: 700; background: var(--card); border: 1px solid var(--border); white-space: nowrap;
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #94a3b8; }
+    .dot.live { background: var(--ok); box-shadow: 0 0 0 4px var(--ok-soft); }
+
+    .tabs {
+      display: grid; grid-template-columns: repeat(4, 1fr); background: var(--card);
+      padding: 5px; border-radius: 18px; border: 1px solid var(--border); gap: 4px;
+    }
+    .tab-btn {
+      border: 0; background: transparent; padding: 8px 4px; border-radius: 14px;
+      font-weight: 800; font-size: 0.78rem; color: var(--muted); cursor: pointer;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff;
+      box-shadow: 0 6px 16px rgba(255, 92, 147, 0.28);
+    }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px; box-shadow: 0 12px 28px rgba(139, 92, 246, 0.08);
+    }
+
+    .setup-box {
+      border: 2px dashed #f3b8d2; background: #fff8fc; border-radius: 22px;
+      padding: 14px; text-align: right; margin-top: 14px;
+    }
+    .subject-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .tag {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+      border-radius: 999px; background: var(--accent-soft); color: #9d174d; font-size: 0.8rem; font-weight: 800;
+    }
+    .tag button { border: 0; background: transparent; color: inherit; font-weight: 900; cursor: pointer; padding: 0; }
+
+    .duo-widget {
+      background: linear-gradient(135deg, #ff5c93 0%, #a855f7 100%); color: #fff;
+      border: 2px solid rgba(255,255,255,0.6); position: relative; overflow: hidden;
+    }
+    .duo-widget.study { background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%); }
+    .duo-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 0.84rem; font-weight: 800; gap: 6px; flex-wrap: wrap; }
+    .points-badge { background: rgba(255,255,255,0.24); padding: 5px 12px; border-radius: 999px; }
+    .duo-grid { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
+    .member-box {
+      background: rgba(255,255,255,0.18); border-radius: 20px; padding: 12px 8px;
+      text-align: center; border: 1px solid rgba(255,255,255,0.32);
+    }
+    .avatar-wrap {
+      width: 64px; height: 64px; margin: 0 auto 6px; border-radius: 50%;
+      background: rgba(255,255,255,0.24); border: 2px solid rgba(255,255,255,0.75);
+      display: grid; place-items: center; overflow: hidden; font-size: 2rem;
+    }
+    .avatar-wrap img { width: 100%; height: 100%; object-fit: cover; }
+    .member-name { font-weight: 900; font-size: 0.9rem; }
+    .member-status { font-size: 0.8rem; opacity: 0.95; margin-top: 2px; }
+    .member-energy {
+      margin-top: 6px; font-size: 0.76rem; font-weight: 800;
+      background: rgba(255,255,255,0.22); border-radius: 999px; padding: 3px 8px; display: inline-block;
+    }
+    .member-time { font-size: 0.72rem; opacity: 0.82; margin-top: 4px; }
+    .heart-bridge { font-size: 1.35rem; }
+
+    .note-bubble {
+      margin-top: 12px; background: rgba(255,255,255,0.92); color: var(--ink);
+      border-radius: 16px; padding: 9px 12px; font-size: 0.84rem; font-weight: 700;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+
+    .switcher { display: flex; gap: 8px; margin-bottom: 10px; }
+    .who-btn {
+      flex: 1; border: 1px solid var(--border); background: #fff7fb; color: var(--muted);
+      padding: 8px; border-radius: 14px; font-weight: 800; cursor: pointer;
+    }
+    .who-btn.active { background: var(--accent-soft); color: #b81d5c; border-color: #f6b6d0; }
+
+    .status-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .st-btn {
+      border: 1px solid var(--border); background: #fff9fc; color: var(--ink);
+      padding: 10px 6px; border-radius: 16px; font-weight: 800; font-size: 0.8rem;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    }
+    .st-btn.active { background: linear-gradient(135deg, #ffe4ef, #efe6ff); border-color: var(--accent); }
+    .st-btn span { font-size: 1.35rem; }
+
+    .energy-box, .profile-box {
+      margin-top: 12px; padding: 12px; border-radius: 18px;
+      background: #fff7fb; border: 1px solid var(--border);
+    }
+    .energy-controls { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+    .energy-num { width: 84px; text-align: center; font-weight: 900; }
+
+    .note-form { display: flex; gap: 8px; margin-top: 10px; }
+    .input {
+      flex: 1; border: 1px solid var(--border); border-radius: 14px;
+      padding: 10px 12px; font-size: 0.88rem; background: #fff; color: var(--ink);
+    }
+
+    .section-title { margin: 0 0 10px; font-size: 0.96rem; font-weight: 900; }
+    .quest {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 11px 12px; border-radius: 16px; background: #fff7fb; border: 1px solid #f8e1ee; margin-bottom: 8px;
+    }
+    .quest:last-child { margin-bottom: 0; }
+    .quest small { color: var(--muted); display: block; }
+
+    .btn {
+      border: 0; border-radius: 14px; padding: 10px 14px; font-weight: 800; cursor: pointer;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff;
+      text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn.secondary { background: var(--accent-soft); color: #b81d5c; }
+    .btn.warn { background: var(--warn-soft); color: var(--warn); }
+    .btn.call { background: linear-gradient(135deg, #16a34a, #0ea5e9); color: #fff; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .log-item {
+      font-size: 0.84rem; padding: 8px 0; border-bottom: 1px dashed var(--border);
+      display: flex; justify-content: space-between; gap: 8px;
+    }
+    .log-item:last-child { border-bottom: 0; }
+
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+    .chip {
+      padding: 6px 10px; border-radius: 999px; background: #fff7fb;
+      border: 1px solid var(--border); font-size: 0.8rem; font-weight: 700;
+    }
+
+    .memory-card, .share-card {
+      padding: 12px; border-radius: 18px; background: #fff7fb;
+      border: 1px solid #f8e1ee; margin-bottom: 10px;
+    }
+    .memory-card img, .share-card img {
+      width: 100%; max-height: 220px; object-fit: cover; border-radius: 14px; margin-top: 8px;
+    }
+
+    .stream-box {
+      margin-top: 10px; border-radius: 16px; padding: 14px;
+      background: #1b1329; color: #f3e8ff; font-size: 0.84rem; display: none;
+    }
+    .stream-box.active { display: block; }
+    .stream-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 8px; color: #86efac; font-weight: 800;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="hearts-bg" id="heartsBg" aria-hidden="true"></div>
+
+  <div class="splash hide" id="splashScreen">
+    <div class="splash-card">
+      <div class="monogram"><span>M</span><span class="plus">+</span><span>S</span></div>
+      <h2 style="margin:16px 0 4px;font-weight:900;">محمد وسجى</h2>
+      <p style="margin:0;color:var(--muted);font-size:0.88rem;line-height:1.55;">
+        إرشادات أول مرة فقط — أضف مواد الصف الحالي إن أحببت، أو تخطّها ولن تظهر مجدداً.
+      </p>
+
+      <div class="setup-box">
+        <strong style="font-size:0.88rem;">مواد سجى الدراسية</strong>
+        <div class="note-form" style="margin-top:8px;">
+          <input class="input" id="splashSubjectInput" type="text" placeholder="مثال: علوم، تاريخ، لغة عربية..." />
+          <button class="btn" type="button" id="splashAddSubjectBtn">إضافة</button>
+        </div>
+        <div class="subject-tags" id="splashSubjectsList"></div>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:16px;">
+        <button class="btn" style="flex:1;" type="button" id="splashSaveBtn">حفظ وبدء</button>
+        <button class="btn secondary" type="button" id="splashSkipBtn">تخطي</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app">
+    <div class="presence-toast" id="presenceToast">
+      <span id="presenceToastText"></span>
+      <button class="btn secondary" id="dismissToastBtn" type="button" style="padding:4px 10px;font-size:0.75rem;">إغلاق</button>
+    </div>
+
+    <div class="topbar">
+      <div class="brand">
+        <div class="mini-ms">M+S</div>
+        <div>
+          <h1>محمد وسجى</h1>
+          <small id="onlineSummary">محمد: ⚪ غير متصل • سجى: ⚪ غير متصل</small>
+        </div>
+      </div>
+      <div class="badges">
+        <button class="btn call" id="videoCallBtn" type="button" style="padding:6px 11px;font-size:0.78rem;">📹 فيديو</button>
+        <div class="pill" id="syncPill">💾 محلي</div>
+        <div class="pill" id="streamPill">
+          <span class="dot" id="streamDot"></span>
+          <span id="streamLabel">البث متوقف</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="tabChild" type="button">اللعبة</button>
+      <button class="tab-btn" id="tabMemories" type="button">ميموري</button>
+      <button class="tab-btn" id="tabShare" type="button">مشاركة</button>
+      <button class="tab-btn" id="tabParent" type="button">تحكم محمد</button>
+    </div>
+
+    <section id="childView">
+      <div class="card duo-widget" id="duoWidget">
+        <div class="duo-top">
+          <span id="modeBadge">💕 بطاقة اليوم</span>
+          <span class="points-badge">⭐ <span id="pointsText">120</span></span>
+        </div>
+        <div class="duo-grid">
+          <div class="member-box">
+            <div class="avatar-wrap" id="mohAvatar">😎</div>
+            <div class="member-name">محمد</div>
+            <div class="member-status" id="mohStatus">مبسوط</div>
+            <div class="member-energy" id="mohEnergyBadge">⚡ طاقة 80%</div>
+            <div class="member-time" id="mohTime">الآن</div>
+          </div>
+          <div class="heart-bridge">💗</div>
+          <div class="member-box">
+            <div class="avatar-wrap" id="sajaAvatar">🌸</div>
+            <div class="member-name">سجى</div>
+            <div class="member-status" id="sajaStatus">أذاكر</div>
+            <div class="member-energy" id="sajaEnergyBadge">⚡ طاقة 75%</div>
+            <div class="member-time" id="sajaTime">الآن</div>
+          </div>
+        </div>
+        <div class="note-bubble">
+          <span id="noteText">💌 «يومكم جميل ومليان خير»</span>
+          <span style="color:var(--muted);font-size:0.75rem;">Widgetable</span>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px;">
+        <h3 class="section-title">تحديث الحالة ومقدار الطاقة</h3>
+        <div class="switcher">
+          <button class="who-btn" id="whoSaja" type="button">تحديث حالة سجى</button>
+          <button class="who-btn" id="whoMoh" type="button">تحديث حالة محمد</button>
+        </div>
+        <div class="status-grid" id="statusGrid"></div>
+
+        <div class="energy-box">
+          <div class="row" style="margin-bottom:4px;">
+            <strong id="energyTitle">مقدار طاقة / تعب سجى اليومي</strong>
+            <span style="font-size:0.78rem;color:var(--muted);">0 = مرهق جداً • 100 = نشيط</span>
+          </div>
+          <div class="energy-controls">
+            <input type="range" id="energySlider" min="0" max="100" value="75" style="flex:1;" />
+            <input class="input energy-num" id="energyInput" type="number" min="0" max="100" value="75" />
+            <button class="btn secondary" id="saveEnergyBtn" type="button">حفظ</button>
+          </div>
+        </div>
+
+        <div class="profile-box">
+          <strong id="avatarTitle">صورة بروفايل سجى</strong>
+          <div class="energy-controls">
+            <input class="input" id="avatarFileInput" type="file" accept="image/*" />
+            <button class="btn warn" id="clearAvatarBtn" type="button">إزالة</button>
+          </div>
+        </div>
+
+        <div class="note-form">
+          <input class="input" id="noteInput" type="text" maxlength="60" placeholder="اكتب ملاحظة قصيرة للبطاقة..." />
+          <button class="btn" id="saveNoteBtn" type="button">إرسال</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px;">
+        <div class="row" style="margin-bottom:8px;">
+          <h3 class="section-title" style="margin:0;">واجبات المواد اليوم</h3>
+          <button class="btn secondary" id="replaySplashBtn" type="button" style="padding:6px 10px;font-size:0.78rem;">عرض الإرشادات</button>
+        </div>
+        <div class="setup-box" style="margin-top:0;margin-bottom:12px;">
+          <strong style="font-size:0.86rem;">إدارة مواد سجى (إضافة أو حذف في أي وقت)</strong>
+          <div class="note-form" style="margin-top:8px;">
+            <input class="input" id="childSubjectInput" type="text" placeholder="مثال: رياضيات، إنجليزي، علوم..." />
+            <button class="btn" type="button" id="childAddSubjectBtn">إضافة</button>
+          </div>
+          <div class="subject-tags" id="childSubjectsList"></div>
+        </div>
+        <div id="questsList"></div>
+      </div>
+
+      <div class="card" style="margin-top:14px;">
+        <h3 class="section-title">سجل الحالات</h3>
+        <div id="logList"></div>
+      </div>
+    </section>
+
+    <section id="memoriesView" class="hidden">
+      <div class="card">
+        <h3 class="section-title">ميموري — ذكريات محمد وسجى</h3>
+        <input class="input" id="memTitleInput" type="text" placeholder="عنوان الذكرى..." style="width:100%;margin-bottom:8px;" />
+        <textarea class="input" id="memNoteInput" rows="2" placeholder="اكتب تفاصيل الذكرى..." style="width:100%;margin-bottom:8px;"></textarea>
+        <input class="input" id="memPhotoInput" type="file" accept="image/*" style="width:100%;margin-bottom:8px;" />
+        <button class="btn" id="addMemoryBtn" type="button" style="width:100%;">حفظ الذكرى</button>
+      </div>
+      <div id="memoriesList" style="margin-top:12px;"></div>
+    </section>
+
+    <section id="shareView" class="hidden">
+      <div class="card">
+        <h3 class="section-title">مشاركة (صور • رسائل • أغاني)</h3>
+        <div class="switcher">
+          <button class="who-btn active" id="shareTypeMsg" type="button">رسالة</button>
+          <button class="who-btn" id="shareTypePhoto" type="button">صورة</button>
+          <button class="who-btn" id="shareTypeSong" type="button">أغنية</button>
+        </div>
+        <input class="input" id="shareTitleInput" type="text" placeholder="اكتب الرسالة أو اسم الأغنية..." style="width:100%;margin-bottom:8px;" />
+        <input class="input" id="shareLinkInput" type="url" placeholder="رابط الأغنية (اختياري)..." style="width:100%;margin-bottom:8px;" />
+        <input class="input" id="sharePhotoInput" type="file" accept="image/*" style="width:100%;margin-bottom:8px;" />
+        <button class="btn" id="sendShareBtn" type="button" style="width:100%;">مشاركة الآن</button>
+      </div>
+      <div id="sharesList" style="margin-top:12px;"></div>
+    </section>
+
+    <section id="parentView" class="hidden">
+      <div class="card" id="pinGate">
+        <h3 class="section-title">قفل تحكم محمد (PIN)</h3>
+        <p style="margin:0 0 10px;font-size:0.84rem;color:var(--muted);">أدخل رمز PIN لفتح لوحة التحكم.</p>
+        <div class="note-form" style="margin-top:0;">
+          <input class="input" id="pinInput" type="password" inputmode="numeric" maxlength="14" placeholder="رمز PIN" />
+          <button class="btn" id="unlockParentBtn" type="button">فتح</button>
+        </div>
+        <div id="pinMsg" style="color:var(--warn);font-size:0.8rem;margin-top:6px;"></div>
+      </div>
+
+      <div id="parentPanel" class="hidden">
+        <div class="card">
+          <div class="row" style="margin-bottom:8px;">
+            <h3 class="section-title" style="margin:0;">حساب Google والنسخ الاحتياطي</h3>
+            <button class="btn secondary" id="lockParentBtn" type="button" style="padding:6px 11px;font-size:0.78rem;">قفل</button>
+          </div>
+          <p id="googleAccountStatus" style="margin:0 0 10px;font-size:0.84rem;color:var(--muted);">
+            غير مرتبط بحساب Google حالياً
+          </p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn" id="googleSignInBtn" type="button">ربط بحساب Google</button>
+            <button class="btn secondary" id="exportBackupBtn" type="button">تصدير نسخة JSON</button>
+            <label class="btn secondary" for="importBackupInput" style="cursor:pointer;">استيراد نسخة</label>
+            <input id="importBackupInput" type="file" accept="application/json" class="hidden" />
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px;">
+          <div class="row" style="margin-bottom:8px;">
+            <h3 class="section-title" style="margin:0;">وضع الدراسة وحظر التطبيقات</h3>
+          </div>
+          <div class="row">
+            <div>
+              <strong id="studyStateTitle">وضع الدراسة: متوقف</strong>
+              <div style="font-size:0.82rem;color:var(--muted);">يحجب شبكات التواصل ويبدّل لون البطاقة</div>
+            </div>
+            <button class="btn secondary" id="toggleStudyBtn" type="button">تفعيل</button>
+          </div>
+          <div class="chips" id="blockedChips"></div>
+        </div>
+
+        <div class="card" style="margin-top:14px;">
+          <h3 class="section-title">رابط مكالمة الفيديو</h3>
+          <div class="note-form" style="margin-top:0;">
+            <input class="input" id="callUrlInput" type="url" placeholder="https://meet.google.com/..." />
+            <button class="btn secondary" id="saveCallUrlBtn" type="button">حفظ</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px;">
+          <h3 class="section-title">الموقع التقريبي (POCO X4)</h3>
+          <p style="margin:0 0 10px;font-size:0.88rem;" id="locationText">المنطقة: المدرسة (منطقة آمنة)</p>
+          <button class="btn secondary" id="cycleLocationBtn" type="button">تبديل المنطقة (تجربة)</button>
+        </div>
+
+        <div class="card" style="margin-top:14px;">
+          <h3 class="section-title">بث الشاشة المستمر</h3>
+          <p style="margin:0 0 10px;font-size:0.84rem;color:var(--muted);">
+            يبقى البث مفتوحاً حتى توقفه أنت يدوياً (مع بقاء مؤشر النظام الأخضر على الجهاز).
+          </p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn" id="startStreamBtn" type="button">فتح البث</button>
+            <button class="btn warn" id="stopStreamBtn" type="button">إيقاف البث</button>
+          </div>
+          <div class="stream-box" id="streamBox">
+            <div class="stream-head">
+              <span>● بث مفتوح (مؤشر أخضر ظاهر)</span>
+              <span>مستمر</span>
+            </div>
+            <div>محاكاة معاينة شاشة POCO X4 — الوضع الحالي: <span id="streamModeText">عادي</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyANawBpNNhLEqn9kuF8KOjWzr25",
+      databaseURL: "https://mohamed-saja-default-rtdb.firebaseio.com",
+      projectId: "mohamed-saja"
+    };
+    const ROOM_PATH = "families/mohamed_saja_room_01";
+
+    const STORAGE_KEY = "mohamed_saja_widgetable_v7";
+    const SEEN_GUIDE_KEY = "mohamed_saja_seen_guide_v1";
+    const PIN_CODE = "0966463518";
+
+    const STATUSES = [
+      { id: "sleep", label: "نايم", emoji: "😴" },
+      { id: "bath", label: "في الحمام", emoji: "🚿" },
+      { id: "tired", label: "تعبان", emoji: "😮‍💨" },
+      { id: "exhausted", label: "مرهق", emoji: "🥵" },
+      { id: "study", label: "أذاكر", emoji: "📚" },
+      { id: "happy", label: "مبسوط", emoji: "🌸" },
+      { id: "walk", label: "في الطريق", emoji: "🚶‍♀️" },
+      { id: "eat", label: "آكل", emoji: "🍜" },
+      { id: "rest", label: "راحة", emoji: "💤" },
+      { id: "work", label: "في العمل", emoji: "💼" },
+      { id: "gym", label: "في الجيم", emoji: "🏋️" },
+      { id: "stroll", label: "أتمشى", emoji: "🚶" },
+      { id: "transit", label: "في المواصلات", emoji: "🚌" }
+    ];
+
+    const BLOCKED = ["Instagram", "TikTok", "Snapchat"];
+    const ZONES = [
+      "المنطقة: المدرسة (منطقة آمنة)",
+      "المنطقة: المنزل (منطقة آمنة)",
+      "المنطقة: المكتبة العامة"
+    ];
+
+    const defaultState = {
+      actor: "saja",
+      points: 120,
+      studyMode: false,
+      zoneIndex: 0,
+      subjects: [],
+      completedQuests: {},
+      streaming: false,
+      callUrl: "https://meet.google.com/new",
+      lastCallAt: 0,
+      lastCaller: "",
+      note: "يومكم جميل ومليان خير",
+      moh: { statusId: "happy", energy: 80, avatar: "", time: "الآن" },
+      saja: { statusId: "study", energy: 75, avatar: "", time: "الآن" },
+      presence: {
+        moh: { online: false, lastOpen: 0 },
+        saja: { online: false, lastOpen: 0 }
+      },
+      memories: [],
+      shares: [],
+      logs: [
+        { time: "07:10", text: "بدأت سجى يومها بحالة «أذاكر»" },
+        { time: "07:15", text: "مزامنة بطاقة Widgetable مع POCO X4" }
+      ]
+    };
+
+    let state = loadLocalState();
+    let parentUnlocked = false;
+    let shareType = "msg";
+    let dbRef = null;
+    let authInstance = null;
+    let googleUserEmail = "";
+    let applyingRemote = false;
+    let lastSeenOpen = { moh: 0, saja: 0 };
+    let lastSeenCall = 0;
+
+    function spawnHearts() {
+      const wrap = document.getElementById("heartsBg");
+      const glyphs = ["♥", "♡", "💕", "💗"];
+      for (let i = 0; i < 14; i++) {
+        const el = document.createElement("span");
+        el.className = "heart";
+        el.textContent = glyphs[i % glyphs.length];
+        el.style.left = `${(i * 7.5) % 98}%`;
+        el.style.fontSize = `${14 + (i % 4) * 7}px`;
+        el.style.animationDuration = `${9 + (i % 5) * 2.5}s`;
+        el.style.animationDelay = `${-(i * 1.4)}s`;
+        wrap.appendChild(el);
+      }
+    }
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(defaultState));
+        const parsed = JSON.parse(raw);
+        return {
+          ...defaultState,
+          ...parsed,
+          moh: { ...defaultState.moh, ...(parsed.moh || {}) },
+          saja: { ...defaultState.saja, ...(parsed.saja || {}) },
+          presence: { ...defaultState.presence, ...(parsed.presence || {}) }
+        };
+      } catch {
+        return JSON.parse(JSON.stringify(defaultState));
+      }
+    }
+
+    function persistState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        // إذا امتلأت ذاكرة المتصفح بسبب صور كبيرة، نكتفي بالمزامنة السحابية دون كسر التطبيق
+      }
+      if (dbRef && !applyingRemote) {
+        set(dbRef, state).catch(() => {});
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("presenceToast");
+      document.getElementById("presenceToastText").textContent = msg;
+      toast.classList.add("show");
+    }
+
+    function checkRemoteNotifications(remote) {
+      const now = Date.now();
+      const actor = state.actor;
+      const other = actor === "saja" ? "moh" : "saja";
+      const otherName = other === "moh" ? "محمد" : "سجى";
+      const otherOpen = remote.presence?.[other]?.lastOpen || 0;
+
+      if (otherOpen && otherOpen !== lastSeenOpen[other] && now - otherOpen < 120000) {
+        lastSeenOpen[other] = otherOpen;
+        showToast(`🟢 ${otherName} فتح التطبيق وهو متصل الآن`);
+      }
+
+      const callAt = remote.lastCallAt || 0;
+      if (callAt && callAt !== lastSeenCall && remote.lastCaller && remote.lastCaller !== actor && now - callAt < 120000) {
+        lastSeenCall = callAt;
+        const callerName = remote.lastCaller === "moh" ? "محمد" : "سجى";
+        showToast(`📹 ${callerName} يتصل بك مكالمة فيديو الآن!`);
+      }
+    }
+
+    function initFirebaseSync() {
+      const pill = document.getElementById("syncPill");
+      if (!FIREBASE_CONFIG.apiKey || !FIREBASE_CONFIG.databaseURL) {
+        pill.textContent = "💾 محلي";
+        return;
+      }
+      try {
+        const app = initializeApp(FIREBASE_CONFIG);
+        const db = getDatabase(app);
+        authInstance = getAuth(app);
+        dbRef = ref(db, ROOM_PATH);
+        pill.textContent = "☁️ متصل";
+
+        onAuthStateChanged(authInstance, (user) => {
+          googleUserEmail = user?.email || "";
+          renderGoogleStatus();
+        });
+
+        const who = state.actor;
+        state.presence[who] = { online: true, lastOpen: Date.now() };
+        lastSeenOpen[who] = state.presence[who].lastOpen;
+        persistState();
+
+        onValue(dbRef, (snap) => {
+          const remote = snap.val();
+          if (!remote || typeof remote !== "object") return;
+          applyingRemote = true;
+          checkRemoteNotifications(remote);
+          state = {
+            ...defaultState,
+            ...remote,
+            moh: { ...defaultState.moh, ...(remote.moh || {}) },
+            saja: { ...defaultState.saja, ...(remote.saja || {}) },
+            presence: { ...defaultState.presence, ...(remote.presence || {}) },
+            subjects: Array.isArray(remote.subjects) ? remote.subjects : [],
+            completedQuests: remote.completedQuests && typeof remote.completedQuests === "object" ? remote.completedQuests : {},
+            memories: Array.isArray(remote.memories) ? remote.memories : [],
+            shares: Array.isArray(remote.shares) ? remote.shares : [],
+            logs: Array.isArray(remote.logs) ? remote.logs : defaultState.logs
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          render();
+          applyingRemote = false;
+        });
+      } catch {
+        pill.textContent = "⚠️ تعذر الربط";
+      }
+    }
+
+    async function linkGoogleAccount() {
+      const statusEl = document.getElementById("googleAccountStatus");
+      if (!authInstance) {
+        statusEl.textContent = "Firebase Auth غير مهيأ — يمكنك استخدام تصدير/استيراد JSON.";
+        return;
+      }
+      try {
+        const provider = new GoogleAuthProvider();
+        const res = await signInWithPopup(authInstance, provider);
+        googleUserEmail = res.user?.email || "تم الربط";
+        renderGoogleStatus();
+        exportBackupJson();
+      } catch {
+        statusEl.textContent = "تعذر إتمام ربط Google من المتصفح (تحقق من Authorized Domains في Firebase)، استخدم تصدير JSON للنسخ الاحتياطي.";
+      }
+    }
+
+    function renderGoogleStatus() {
+      const statusEl = document.getElementById("googleAccountStatus");
+      statusEl.textContent = googleUserEmail
+        ? `مرتبط بحساب Google: ${googleUserEmail}`
+        : "غير مرتبط بحساب Google حالياً — يمكنك الربط أو تصدير نسخة JSON.";
+    }
+
+    function exportBackupJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `mohamed-saja-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function importBackupJson(file) {
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        state = {
+          ...defaultState,
+          ...parsed,
+          moh: { ...defaultState.moh, ...(parsed.moh || {}) },
+          saja: { ...defaultState.saja, ...(parsed.saja || {}) },
+          presence: { ...defaultState.presence, ...(parsed.presence || {}) }
+        };
+        persistState();
+        render();
+        showToast("✅ تم استيراد النسخة الاحتياطية بنجاح");
+      } catch {
+        showToast("⚠️ ملف النسخة الاحتياطية غير صالح");
+      }
+    }
+
+    function nowTime() { return new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }); }
+    function addLog(text) {
+      state.logs.unshift({ time: nowTime(), text });
+      state.logs = state.logs.slice(0, 10);
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve) => {
+        if (!file) return resolve("");
+        const reader = new FileReader();
+        reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
+        reader.onerror = () => resolve("");
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function addSubjectFrom(inputId) {
+      const input = document.getElementById(inputId);
+      const name = input.value.trim();
+      if (!name) return;
+      if (!state.subjects.includes(name)) {
+        state.subjects.push(name);
+        addLog(`تمت إضافة مادة «${name}» لواجبات اليوم`);
+        persistState();
+        render();
+      }
+      input.value = "";
+    }
+
+    function removeSubject(name) {
+      state.subjects = state.subjects.filter(s => s !== name);
+      delete state.completedQuests["subj_" + name];
+      persistState();
+      render();
+    }
+
+    function switchTab(tab) {
+      document.getElementById("childView").classList.toggle("hidden", tab !== "child");
+      document.getElementById("memoriesView").classList.toggle("hidden", tab !== "memories");
+      document.getElementById("shareView").classList.toggle("hidden", tab !== "share");
+      document.getElementById("parentView").classList.toggle("hidden", tab !== "parent");
+
+      document.getElementById("tabChild").classList.toggle("active", tab === "child");
+      document.getElementById("tabMemories").classList.toggle("active", tab === "memories");
+      document.getElementById("tabShare").classList.toggle("active", tab === "share");
+      document.getElementById("tabParent").classList.toggle("active", tab === "parent");
+      renderParentGate();
+    }
+
+    function unlockParent() {
+      const val = document.getElementById("pinInput").value.trim();
+      if (val === PIN_CODE) {
+        parentUnlocked = true;
+        document.getElementById("pinMsg").textContent = "";
+        document.getElementById("pinInput").value = "";
+        renderParentGate();
+      } else {
+        document.getElementById("pinMsg").textContent = "رمز PIN غير صحيح.";
+      }
+    }
+
+    function lockParent() { parentUnlocked = false; renderParentGate(); }
+    function renderParentGate() {
+      document.getElementById("pinGate").classList.toggle("hidden", parentUnlocked);
+      document.getElementById("parentPanel").classList.toggle("hidden", !parentUnlocked);
+    }
+
+    function setActor(who) {
+      state.actor = who;
+      state.presence[who] = { online: true, lastOpen: Date.now() };
+      lastSeenOpen[who] = state.presence[who].lastOpen;
+      persistState();
+      render();
+    }
+
+    function setStatus(statusId) {
+      const st = STATUSES.find(s => s.id === statusId) || STATUSES[5];
+      const who = state.actor;
+      state[who] = { ...state[who], statusId: st.id, time: nowTime() };
+      const name = who === "moh" ? "محمد" : "سجى";
+      addLog(`حدّث ${name} حالته إلى «${st.label}»`);
+      persistState();
+      render();
+    }
+
+    function saveEnergy() {
+      const raw = Number(document.getElementById("energyInput").value);
+      const energy = Number.isFinite(raw) ? Math.max(0, Math.min(100, Math.round(raw))) : 50;
+      const who = state.actor;
+      state[who].energy = energy;
+      state[who].time = nowTime();
+      const name = who === "moh" ? "محمد" : "سجى";
+      addLog(`حدّث ${name} طاقته اليومية إلى ${energy}%`);
+      persistState();
+      render();
+    }
+
+    async function handleAvatarChange(file) {
+      if (!file) return;
+      const dataUrl = await readFileAsDataUrl(file);
+      if (!dataUrl) return;
+      const who = state.actor;
+      state[who].avatar = dataUrl;
+      state[who].time = nowTime();
+      persistState();
+      render();
+    }
+
+    function clearAvatar() {
+      const who = state.actor;
+      state[who].avatar = "";
+      persistState();
+      render();
+    }
+
+    function saveNote() {
+      const input = document.getElementById("noteInput");
+      const text = input.value.trim();
+      if (!text) return;
+      state.note = text;
+      input.value = "";
+      addLog(`ملاحظة جديدة: «${text}»`);
+      persistState();
+      render();
+    }
+
+    function completeQuest(id, pts, label) {
+      if (state.completedQuests[id]) return;
+      state.completedQuests[id] = true;
+      state.points += pts;
+      addLog(`${label} (+${pts})`);
+      persistState();
+      render();
+    }
+
+    async function addMemory() {
+      const title = document.getElementById("memTitleInput").value.trim();
+      const note = document.getElementById("memNoteInput").value.trim();
+      const file = document.getElementById("memPhotoInput").files?.[0];
+      if (!title && !note && !file) return;
+      const photo = await readFileAsDataUrl(file);
+      state.memories.unshift({
+        id: Date.now(),
+        by: state.actor === "moh" ? "محمد" : "سجى",
+        title: title || "ذكرى جميلة",
+        note,
+        photo,
+        time: nowTime()
+      });
+      document.getElementById("memTitleInput").value = "";
+      document.getElementById("memNoteInput").value = "";
+      document.getElementById("memPhotoInput").value = "";
+      persistState();
+      renderMemories();
+    }
+
+    async function sendShare() {
+      const title = document.getElementById("shareTitleInput").value.trim();
+      const link = document.getElementById("shareLinkInput").value.trim();
+      const file = document.getElementById("sharePhotoInput").files?.[0];
+      if (!title && !link && !file) return;
+      const photo = await readFileAsDataUrl(file);
+      state.shares.unshift({
+        id: Date.now(),
+        type: shareType,
+        by: state.actor === "moh" ? "محمد" : "سجى",
+        title: title || (shareType === "photo" ? "صورة مشاركة" : "أغنية"),
+        link,
+        photo,
+        time: nowTime()
+      });
+      document.getElementById("shareTitleInput").value = "";
+      document.getElementById("shareLinkInput").value = "";
+      document.getElementById("sharePhotoInput").value = "";
+      persistState();
+      renderShares();
+    }
+
+    function startVideoCall() {
+      state.lastCaller = state.actor;
+      state.lastCallAt = Date.now();
+      lastSeenCall = state.lastCallAt;
+      persistState();
+      const url = state.callUrl || "https://meet.google.com/new";
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+
+    function toggleStudyMode() {
+      state.studyMode = !state.studyMode;
+      addLog(state.studyMode ? "فعّل محمد وضع الدراسة" : "أوقف محمد وضع الدراسة");
+      persistState();
+      render();
+    }
+
+    function cycleLocation() {
+      state.zoneIndex = (state.zoneIndex + 1) % ZONES.length;
+      addLog(`تحديث الموقع: ${ZONES[state.zoneIndex]}`);
+      persistState();
+      render();
+    }
+
+    function startScreenShare() {
+      if (state.streaming) return;
+      state.streaming = true;
+      persistState();
+      render();
+    }
+
+    function stopScreenShare() {
+      if (!state.streaming) return;
+      state.streaming = false;
+      persistState();
+      render();
+    }
+
+    function renderAvatar(elId, avatarUrl, fallbackEmoji, name) {
+      const wrap = document.getElementById(elId);
+      wrap.innerHTML = "";
+      if (avatarUrl) {
+        const img = document.createElement("img");
+        img.src = avatarUrl;
+        img.alt = name;
+        wrap.appendChild(img);
+      } else {
+        wrap.textContent = fallbackEmoji;
+      }
+    }
+
+    function renderStreamUI() {
+      const dot = document.getElementById("streamDot");
+      const label = document.getElementById("streamLabel");
+      const box = document.getElementById("streamBox");
+      const modeText = document.getElementById("streamModeText");
+
+      dot.classList.toggle("live", state.streaming);
+      label.textContent = state.streaming ? "بث مفتوح" : "البث متوقف";
+      box.classList.toggle("active", state.streaming);
+      modeText.textContent = state.studyMode ? "وضع الدراسة" : "عادي";
+    }
+
+    function renderSubjectsInto(containerId) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = "";
+      if (!state.subjects.length) {
+        const empty = document.createElement("span");
+        empty.style.color = "var(--muted)";
+        empty.style.fontSize = "0.8rem";
+        empty.textContent = "لم تُضف مواد بعد (اختياري)";
+        container.appendChild(empty);
+        return;
+      }
+      state.subjects.forEach(subj => {
+        const tag = document.createElement("span");
+        tag.className = "tag";
+        const label = document.createElement("span");
+        label.textContent = subj;
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.textContent = "×";
+        delBtn.setAttribute("aria-label", `حذف ${subj}`);
+        delBtn.addEventListener("click", () => removeSubject(subj));
+        tag.appendChild(label);
+        tag.appendChild(delBtn);
+        container.appendChild(tag);
+      });
+    }
+
+    function renderQuests() {
+      const list = document.getElementById("questsList");
+      list.innerHTML = "";
+
+      state.subjects.forEach(subj => {
+        const key = "subj_" + subj;
+        const done = !!state.completedQuests[key];
+        const row = document.createElement("div");
+        row.className = "quest";
+        const info = document.createElement("div");
+        const title = document.createElement("strong");
+        title.textContent = `واجب ${subj}`;
+        const pts = document.createElement("small");
+        pts.textContent = "+30 نقطة";
+        info.appendChild(title);
+        info.appendChild(pts);
+        const btn = document.createElement("button");
+        btn.className = "btn";
+        btn.disabled = done;
+        btn.textContent = done ? "مكتمل" : "إتمام";
+        btn.addEventListener("click", () => completeQuest(key, 30, `أنهت سجى واجب ${subj}`));
+        row.appendChild(info);
+        row.appendChild(btn);
+        list.appendChild(row);
+      });
+
+      const restDone = !!state.completedQuests.rest_30;
+      const restRow = document.createElement("div");
+      restRow.className = "quest";
+      const restInfo = document.createElement("div");
+      const restTitle = document.createElement("strong");
+      restTitle.textContent = "راحة من الشاشة 30 دقيقة";
+      const restPts = document.createElement("small");
+      restPts.textContent = "+20 نقطة";
+      restInfo.appendChild(restTitle);
+      restInfo.appendChild(restPts);
+      const restBtn = document.createElement("button");
+      restBtn.className = "btn";
+      restBtn.disabled = restDone;
+      restBtn.textContent = restDone ? "مكتمل" : "إتمام";
+      restBtn.addEventListener("click", () => completeQuest("rest_30", 20, "أخذت سجى راحة من الشاشة"));
+      restRow.appendChild(restInfo);
+      restRow.appendChild(restBtn);
+      list.appendChild(restRow);
+    }
+
+    function renderMemories() {
+      const wrap = document.getElementById("memoriesList");
+      wrap.innerHTML = "";
+      if (!state.memories.length) {
+        const emptyCard = document.createElement("div");
+        emptyCard.className = "card";
+        emptyCard.style.textAlign = "center";
+        emptyCard.style.color = "var(--muted)";
+        emptyCard.textContent = "لا توجد ذكريات بعد — أضف أول ذكرى.";
+        wrap.appendChild(emptyCard);
+        return;
+      }
+      state.memories.forEach(m => {
+        const card = document.createElement("div");
+        card.className = "memory-card";
+        const strong = document.createElement("strong");
+        strong.textContent = m.title || "ذكرى جميلة";
+        const meta = document.createElement("small");
+        meta.style.color = "var(--muted)";
+        meta.textContent = ` • ${m.by || ""} • ${m.time || ""}`;
+        card.appendChild(strong);
+        card.appendChild(meta);
+        if (m.note) {
+          const p = document.createElement("p");
+          p.style.margin = "6px 0 0";
+          p.style.fontSize = "0.86rem";
+          p.textContent = m.note;
+          card.appendChild(p);
+        }
+        if (m.photo) {
+          const img = document.createElement("img");
+          img.src = m.photo;
+          img.alt = m.title || "ذكرى";
+          card.appendChild(img);
+        }
+        wrap.appendChild(card);
+      });
+    }
+
+    function renderShares() {
+      const wrap = document.getElementById("sharesList");
+      wrap.innerHTML = "";
+      if (!state.shares.length) {
+        const emptyCard = document.createElement("div");
+        emptyCard.className = "card";
+        emptyCard.style.textAlign = "center";
+        emptyCard.style.color = "var(--muted)";
+        emptyCard.textContent = "لا توجد مشاركات بعد.";
+        wrap.appendChild(emptyCard);
+        return;
+      }
+      state.shares.forEach(s => {
+        const badge = s.type === "photo" ? "🖼️ صورة" : s.type === "song" ? "🎵 أغنية" : "💌 رسالة";
+        const card = document.createElement("div");
+        card.className = "share-card";
+        const head = document.createElement("div");
+        head.style.fontSize = "0.78rem";
+        head.style.color = "var(--muted)";
+        head.textContent = `${badge} من ${s.by || ""} • ${s.time || ""}`;
+        const title = document.createElement("div");
+        title.style.fontWeight = "800";
+        title.style.marginTop = "4px";
+        title.textContent = s.title || "";
+        card.appendChild(head);
+        card.appendChild(title);
+        if (s.link && /^https?:\/\//i.test(s.link)) {
+          const a = document.createElement("a");
+          a.href = s.link;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.className = "btn secondary";
+          a.style.marginTop = "8px";
+          a.textContent = "فتح الرابط";
+          card.appendChild(a);
+        }
+        if (s.photo) {
+          const img = document.createElement("img");
+          img.src = s.photo;
+          img.alt = s.title || "مشاركة";
+          card.appendChild(img);
+        }
+        wrap.appendChild(card);
+      });
+    }
+
+    function render() {
+      const mohSt = STATUSES.find(s => s.id === state.moh.statusId) || STATUSES[5];
+      const sajaSt = STATUSES.find(s => s.id === state.saja.statusId) || STATUSES[4];
+
+      const mohOnline = state.presence?.moh?.online ? "🟢 متصل" : "⚪ غير متصل";
+      const sajaOnline = state.presence?.saja?.online ? "🟢 متصل" : "⚪ غير متصل";
+      document.getElementById("onlineSummary").textContent = `محمد: ${mohOnline} • سجى: ${sajaOnline}`;
+
+      document.getElementById("duoWidget").classList.toggle("study", state.studyMode);
+      document.getElementById("modeBadge").textContent = state.studyMode ? "📘 وضع الدراسة نشط" : "💕 بطاقة اليوم";
+      document.getElementById("pointsText").textContent = state.points;
+
+      renderAvatar("mohAvatar", state.moh.avatar, "😎", "محمد");
+      document.getElementById("mohStatus").textContent = mohSt.label;
+      document.getElementById("mohEnergyBadge").textContent = `⚡ طاقة ${state.moh.energy ?? 80}%`;
+      document.getElementById("mohTime").textContent = state.moh.time;
+
+      renderAvatar("sajaAvatar", state.saja.avatar, "🌸", "سجى");
+      document.getElementById("sajaStatus").textContent = sajaSt.label;
+      document.getElementById("sajaEnergyBadge").textContent = `⚡ طاقة ${state.saja.energy ?? 75}%`;
+      document.getElementById("sajaTime").textContent = state.saja.time;
+
+      document.getElementById("noteText").textContent = `💌 «${state.note}»`;
+
+      document.getElementById("whoSaja").classList.toggle("active", state.actor === "saja");
+      document.getElementById("whoMoh").classList.toggle("active", state.actor === "moh");
+
+      const actorName = state.actor === "moh" ? "محمد" : "سجى";
+      const actorEnergy = state[state.actor].energy ?? 75;
+      document.getElementById("energyTitle").textContent = `مقدار طاقة / تعب ${actorName} اليومي`;
+      document.getElementById("energySlider").value = actorEnergy;
+      document.getElementById("energyInput").value = actorEnergy;
+      document.getElementById("avatarTitle").textContent = `صورة بروفايل ${actorName}`;
+
+      const activeId = state[state.actor].statusId;
+      const grid = document.getElementById("statusGrid");
+      grid.innerHTML = "";
+      STATUSES.forEach(s => {
+        const btn = document.createElement("button");
+        btn.className = "st-btn" + (s.id === activeId ? " active" : "");
+        const emo = document.createElement("span");
+        emo.textContent = s.emoji;
+        btn.appendChild(emo);
+        btn.appendChild(document.createTextNode(s.label));
+        btn.addEventListener("click", () => setStatus(s.id));
+        grid.appendChild(btn);
+      });
+
+      renderSubjectsInto("splashSubjectsList");
+      renderSubjectsInto("childSubjectsList");
+      renderQuests();
+      renderMemories();
+      renderShares();
+
+      const logList = document.getElementById("logList");
+      logList.innerHTML = "";
+      state.logs.forEach(l => {
+        const item = document.createElement("div");
+        item.className = "log-item";
+        const txt = document.createElement("span");
+        txt.textContent = l.text;
+        const tm = document.createElement("span");
+        tm.style.color = "var(--muted)";
+        tm.textContent = l.time;
+        item.appendChild(txt);
+        item.appendChild(tm);
+        logList.appendChild(item);
+      });
+
+      document.getElementById("studyStateTitle").textContent = state.studyMode ? "وضع الدراسة: مفعّل" : "وضع الدراسة: متوقف";
+      document.getElementById("toggleStudyBtn").textContent = state.studyMode ? "إيقاف" : "تفعيل";
+      document.getElementById("callUrlInput").value = state.callUrl || "";
+      renderGoogleStatus();
+
+      const blockedChips = document.getElementById("blockedChips");
+      blockedChips.innerHTML = "";
+      BLOCKED.forEach(app => {
+        const chip = document.createElement("span");
+        chip.className = "chip";
+        chip.textContent = `${state.studyMode ? "🔒 " : "⏳ "}${app}`;
+        blockedChips.appendChild(chip);
+      });
+
+      document.getElementById("locationText").textContent = ZONES[state.zoneIndex] || ZONES[0];
+      renderStreamUI();
+      renderParentGate();
+    }
+
+    function setShareType(t) {
+      shareType = t;
+      document.getElementById("shareTypeMsg").classList.toggle("active", t === "msg");
+      document.getElementById("shareTypePhoto").classList.toggle("active", t === "photo");
+      document.getElementById("shareTypeSong").classList.toggle("active", t === "song");
+    }
+
+    function bindEvents() {
+      document.getElementById("splashAddSubjectBtn").addEventListener("click", () => addSubjectFrom("splashSubjectInput"));
+      document.getElementById("childAddSubjectBtn").addEventListener("click", () => addSubjectFrom("childSubjectInput"));
+      document.getElementById("splashSaveBtn").addEventListener("click", () => {
+        localStorage.setItem(SEEN_GUIDE_KEY, "1");
+        persistState();
+        document.getElementById("splashScreen").classList.add("hide");
+      });
+      document.getElementById("splashSkipBtn").addEventListener("click", () => {
+        localStorage.setItem(SEEN_GUIDE_KEY, "1");
+        document.getElementById("splashScreen").classList.add("hide");
+      });
+      document.getElementById("replaySplashBtn").addEventListener("click", () => document.getElementById("splashScreen").classList.remove("hide"));
+      document.getElementById("childSubjectInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); addSubjectFrom("childSubjectInput"); }
+      });
+      document.getElementById("splashSubjectInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); addSubjectFrom("splashSubjectInput"); }
+      });
+
+      document.getElementById("dismissToastBtn").addEventListener("click", () => document.getElementById("presenceToast").classList.remove("show"));
+      document.getElementById("videoCallBtn").addEventListener("click", startVideoCall);
+
+      document.getElementById("tabChild").addEventListener("click", () => switchTab("child"));
+      document.getElementById("tabMemories").addEventListener("click", () => switchTab("memories"));
+      document.getElementById("tabShare").addEventListener("click", () => switchTab("share"));
+      document.getElementById("tabParent").addEventListener("click", () => switchTab("parent"));
+
+      document.getElementById("whoSaja").addEventListener("click", () => setActor("saja"));
+      document.getElementById("whoMoh").addEventListener("click", () => setActor("moh"));
+      document.getElementById("energySlider").addEventListener("input", (e) => {
+        document.getElementById("energyInput").value = e.target.value;
+      });
+      document.getElementById("saveEnergyBtn").addEventListener("click", saveEnergy);
+      document.getElementById("avatarFileInput").addEventListener("change", (e) => handleAvatarChange(e.target.files?.[0]));
+      document.getElementById("clearAvatarBtn").addEventListener("click", clearAvatar);
+      document.getElementById("saveNoteBtn").addEventListener("click", saveNote);
+
+      document.getElementById("addMemoryBtn").addEventListener("click", addMemory);
+      document.getElementById("shareTypeMsg").addEventListener("click", () => setShareType("msg"));
+      document.getElementById("shareTypePhoto").addEventListener("click", () => setShareType("photo"));
+      document.getElementById("shareTypeSong").addEventListener("click", () => setShareType("song"));
+      document.getElementById("sendShareBtn").addEventListener("click", sendShare);
+
+      document.getElementById("unlockParentBtn").addEventListener("click", unlockParent);
+      document.getElementById("lockParentBtn").addEventListener("click", lockParent);
+      document.getElementById("googleSignInBtn").addEventListener("click", linkGoogleAccount);
+      document.getElementById("exportBackupBtn").addEventListener("click", exportBackupJson);
+      document.getElementById("importBackupInput").addEventListener("change", (e) => importBackupJson(e.target.files?.[0]));
+      document.getElementById("toggleStudyBtn").addEventListener("click", toggleStudyMode);
+      document.getElementById("saveCallUrlBtn").addEventListener("click", () => {
+        state.callUrl = document.getElementById("callUrlInput").value.trim() || "https://meet.google.com/new";
+        persistState();
+      });
+      document.getElementById("cycleLocationBtn").addEventListener("click", cycleLocation);
+      document.getElementById("startStreamBtn").addEventListener("click", startScreenShare);
+      document.getElementById("stopStreamBtn").addEventListener("click", stopScreenShare);
+    }
+
+    if (!localStorage.getItem(SEEN_GUIDE_KEY)) {
+      document.getElementById("splashScreen").classList.remove("hide");
+    }
+
+    window.addEventListener("pagehide", () => {
+      const who = state.actor;
+      if (state.presence?.[who]) {
+        state.presence[who].online = false;
+        persistState();
+      }
+    });
+
+    spawnHearts();
+    bindEvents();
+    render();
+    initFirebaseSync();
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
