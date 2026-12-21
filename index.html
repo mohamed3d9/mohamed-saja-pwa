@@ -10,7 +10,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="محمد وسجى" />
-  <link rel="apple-touch-icon" href="./icon-192.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png" />
 
   <style>
     :root {
@@ -78,7 +80,7 @@
       font-size: 0.84rem; font-weight: 800; display: none; align-items: center; justify-content: space-between;
       border: 1px solid rgba(134, 239, 172, 0.45);
     }
-    .presence-toast.show { display: flex; }
+    .presence-toast.show { display: flex; animation: toastSlideDown 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
 
     .topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
     .brand { display: flex; align-items: center; gap: 10px; }
@@ -104,7 +106,9 @@
     .tab-btn {
       border: 0; background: transparent; padding: 8px 4px; border-radius: 14px;
       font-weight: 800; font-size: 0.78rem; color: var(--muted); cursor: pointer;
+      transition: background 0.25s ease, color 0.25s ease, transform 0.15s ease, box-shadow 0.25s ease;
     }
+    .tab-btn:active { transform: scale(0.95); }
     .tab-btn.active {
       background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff;
       box-shadow: 0 6px 16px rgba(255, 92, 147, 0.28);
@@ -113,6 +117,7 @@
     .card {
       background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
       padding: 16px; box-shadow: 0 12px 28px rgba(139, 92, 246, 0.08);
+      transition: background 0.45s ease, transform 0.25s ease, box-shadow 0.25s ease;
     }
 
     .setup-box {
@@ -129,6 +134,7 @@
     .duo-widget {
       background: linear-gradient(135deg, #ff5c93 0%, #a855f7 100%); color: #fff;
       border: 2px solid rgba(255,255,255,0.6); position: relative; overflow: hidden;
+      transition: background 0.45s ease, transform 0.25s ease, box-shadow 0.25s ease;
     }
     .duo-widget.study { background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%); }
     .duo-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 0.84rem; font-weight: 800; gap: 6px; flex-wrap: wrap; }
@@ -142,6 +148,11 @@
       width: 64px; height: 64px; margin: 0 auto 6px; border-radius: 50%;
       background: rgba(255,255,255,0.24); border: 2px solid rgba(255,255,255,0.75);
       display: grid; place-items: center; overflow: hidden; font-size: 2rem;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+    }
+    .avatar-wrap:hover {
+      transform: scale(1.07);
+      box-shadow: 0 8px 20px rgba(255, 255, 255, 0.32);
     }
     .avatar-wrap img { width: 100%; height: 100%; object-fit: cover; }
     .member-name { font-weight: 900; font-size: 0.9rem; }
@@ -151,7 +162,7 @@
       background: rgba(255,255,255,0.22); border-radius: 999px; padding: 3px 8px; display: inline-block;
     }
     .member-time { font-size: 0.72rem; opacity: 0.82; margin-top: 4px; }
-    .heart-bridge { font-size: 1.35rem; }
+    .heart-bridge { font-size: 1.35rem; display: inline-block; animation: softPulse 2.4s ease-in-out infinite; }
 
     .note-bubble {
       margin-top: 12px; background: rgba(255,255,255,0.92); color: var(--ink);
@@ -163,7 +174,9 @@
     .who-btn {
       flex: 1; border: 1px solid var(--border); background: #fff7fb; color: var(--muted);
       padding: 8px; border-radius: 14px; font-weight: 800; cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.22s ease, opacity 0.2s ease, background 0.25s ease;
     }
+    .who-btn:active { transform: scale(0.96); }
     .who-btn.active { background: var(--accent-soft); color: #b81d5c; border-color: #f6b6d0; }
 
     .status-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -171,7 +184,9 @@
       border: 1px solid var(--border); background: #fff9fc; color: var(--ink);
       padding: 10px 6px; border-radius: 16px; font-weight: 800; font-size: 0.8rem;
       cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px;
+      transition: transform 0.16s ease, box-shadow 0.22s ease, opacity 0.2s ease, background 0.25s ease;
     }
+    .st-btn:active { transform: scale(0.96); }
     .st-btn.active { background: linear-gradient(135deg, #ffe4ef, #efe6ff); border-color: var(--accent); }
     .st-btn span { font-size: 1.35rem; }
 
@@ -200,7 +215,9 @@
       border: 0; border-radius: 14px; padding: 10px 14px; font-weight: 800; cursor: pointer;
       background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff;
       text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: transform 0.16s ease, box-shadow 0.22s ease, opacity 0.2s ease, background 0.25s ease;
     }
+    .btn:active:not(:disabled) { transform: scale(0.96); }
     .btn.secondary { background: var(--accent-soft); color: #b81d5c; }
     .btn.warn { background: var(--warn-soft); color: var(--warn); }
     .btn.call { background: linear-gradient(135deg, #16a34a, #0ea5e9); color: #fff; }
@@ -237,6 +254,26 @@
       margin-bottom: 8px; color: #86efac; font-weight: 800;
     }
     .hidden { display: none; }
+
+    /* تأثيرات انتقال عامة للتطبيق وتفاعلات بصرية ناعمة */
+    @keyframes viewFadeSlide {
+      0% { opacity: 0; transform: translateY(14px) scale(0.985); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes softPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.18); }
+    }
+
+    @keyframes toastSlideDown {
+      0% { opacity: 0; transform: translateY(-12px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    section:not(.hidden) {
+      animation: viewFadeSlide 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
   </style>
 </head>
 <body>
@@ -670,7 +707,9 @@
             shares: Array.isArray(remote.shares) ? remote.shares : [],
             logs: Array.isArray(remote.logs) ? remote.logs : defaultState.logs
           };
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          } catch {}
           render();
           applyingRemote = false;
         });
@@ -1230,12 +1269,12 @@
       document.getElementById("splashAddSubjectBtn").addEventListener("click", () => addSubjectFrom("splashSubjectInput"));
       document.getElementById("childAddSubjectBtn").addEventListener("click", () => addSubjectFrom("childSubjectInput"));
       document.getElementById("splashSaveBtn").addEventListener("click", () => {
-        localStorage.setItem(SEEN_GUIDE_KEY, "1");
+        try { localStorage.setItem(SEEN_GUIDE_KEY, "1"); } catch {}
         persistState();
         document.getElementById("splashScreen").classList.add("hide");
       });
       document.getElementById("splashSkipBtn").addEventListener("click", () => {
-        localStorage.setItem(SEEN_GUIDE_KEY, "1");
+        try { localStorage.setItem(SEEN_GUIDE_KEY, "1"); } catch {}
         document.getElementById("splashScreen").classList.add("hide");
       });
       document.getElementById("replaySplashBtn").addEventListener("click", () => document.getElementById("splashScreen").classList.remove("hide"));
