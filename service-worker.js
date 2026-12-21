@@ -1,10 +1,10 @@
-const CACHE_NAME = "mohamed-saja-pwa-v1";
+const CACHE_NAME = "mohamed-saja-pwa-v2";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./icon-192.svg",
-  "./icon-512.svg"
+  "./icon-192.png",
+  "./icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {
