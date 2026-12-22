@@ -366,9 +366,10 @@
       <div class="card" style="margin-top:14px;">
         <h3 class="section-title">تحديث الحالة ومقدار الطاقة</h3>
         <div class="switcher">
-          <button class="who-btn" id="whoSaja" type="button">تحديث حالة سجى</button>
-          <button class="who-btn" id="whoMoh" type="button">تحديث حالة محمد</button>
+          <button class="who-btn" id="whoSaja" type="button">حالة سجى</button>
+          <button class="who-btn" id="whoMoh" type="button">حالة محمد</button>
         </div>
+        <div id="statusEditArea">
         <div class="status-grid" id="statusGrid"></div>
 
         <div class="energy-box">
@@ -394,6 +395,7 @@
         <div class="note-form">
           <input class="input" id="noteInput" type="text" maxlength="60" placeholder="اكتب ملاحظة قصيرة للبطاقة..." />
           <button class="btn" id="saveNoteBtn" type="button">إرسال</button>
+        </div>
         </div>
       </div>
 
@@ -468,6 +470,7 @@
           </p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button class="btn" id="googleSignInBtn" type="button">ربط بحساب Google</button>
+            <button class="btn warn hidden" id="googleSignOutBtn" type="button">تسجيل الخروج</button>
             <button class="btn secondary" id="exportBackupBtn" type="button">تصدير نسخة JSON</button>
             <label class="btn secondary" for="importBackupInput" style="cursor:pointer;">استيراد نسخة</label>
             <input id="importBackupInput" type="file" accept="application/json" class="hidden" />
@@ -526,7 +529,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
     import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
-    import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import { getAuth, GoogleAuthProvider, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyANawBpNNhLEqn9kuF8KOjWzr25",
@@ -588,7 +591,14 @@
       ]
     };
 
+    const ROLE_KEY = "mohamed_saja_device_role_v1";
     let state = loadLocalState();
+    let deviceRole = (() => {
+      try {
+        const v = localStorage.getItem(ROLE_KEY);
+        return v === "moh" || v === "saja" ? v : "";
+      } catch { return ""; }
+    })();
     let parentUnlocked = false;
     let shareType = "msg";
     let dbRef = null;
@@ -680,8 +690,24 @@
         dbRef = ref(db, ROOM_PATH);
         pill.textContent = "☁️ متصل";
 
+        getRedirectResult(authInstance).then((res) => {
+          if (res?.user?.email) {
+            googleUserEmail = res.user.email;
+            renderGoogleStatus();
+            showToast(`✅ تم تسجيل الدخول عبر Google: ${googleUserEmail}`);
+          }
+        }).catch(() => {});
+
         onAuthStateChanged(authInstance, (user) => {
           googleUserEmail = user?.email || "";
+          if (googleUserEmail && !deviceRole) {
+            const lower = googleUserEmail.toLowerCase();
+            if (lower.includes("saja")) {
+              setDeviceRole("saja");
+            } else if (lower.includes("mohamed") || lower.includes("mohammed") || lower.includes("mohamed3d9")) {
+              setDeviceRole("moh");
+            }
+          }
           renderGoogleStatus();
         });
 
@@ -726,20 +752,36 @@
       }
       try {
         const provider = new GoogleAuthProvider();
-        const res = await signInWithPopup(authInstance, provider);
-        googleUserEmail = res.user?.email || "تم الربط";
-        renderGoogleStatus();
-        exportBackupJson();
+        provider.setCustomParameters({ prompt: "select_account" });
+        await signInWithRedirect(authInstance, provider);
       } catch {
-        statusEl.textContent = "تعذر إتمام ربط Google من المتصفح (تحقق من Authorized Domains في Firebase)، استخدم تصدير JSON للنسخ الاحتياطي.";
+        statusEl.textContent = "تعذر بدء تسجيل الدخول عبر Google (تحقق من Authorized Domains في Firebase)، استخدم تصدير JSON للنسخ الاحتياطي.";
       }
+    }
+
+    async function signOutGoogleAccount() {
+      if (!authInstance) return;
+      try {
+        await signOut(authInstance);
+        googleUserEmail = "";
+        renderGoogleStatus();
+        showToast("تم تسجيل الخروج من حساب Google");
+      } catch {}
     }
 
     function renderGoogleStatus() {
       const statusEl = document.getElementById("googleAccountStatus");
-      statusEl.textContent = googleUserEmail
-        ? `مرتبط بحساب Google: ${googleUserEmail}`
-        : "غير مرتبط بحساب Google حالياً — يمكنك الربط أو تصدير نسخة JSON.";
+      const signOutBtn = document.getElementById("googleSignOutBtn");
+      const signInBtn = document.getElementById("googleSignInBtn");
+      if (googleUserEmail) {
+        statusEl.textContent = `مرتبط بحساب Google: ${googleUserEmail}`;
+        signOutBtn?.classList.remove("hidden");
+        if (signInBtn) signInBtn.textContent = "تبديل حساب Google";
+      } else {
+        statusEl.textContent = "غير مرتبط بحساب Google حالياً — يمكنك الربط أو تصدير نسخة JSON.";
+        signOutBtn?.classList.add("hidden");
+        if (signInBtn) signInBtn.textContent = "ربط بحساب Google";
+      }
     }
 
     function exportBackupJson() {
@@ -839,7 +881,33 @@
       document.getElementById("parentPanel").classList.toggle("hidden", !parentUnlocked);
     }
 
+    function setDeviceRole(role) {
+      if (role !== "moh" && role !== "saja") return;
+      deviceRole = role;
+      try { localStorage.setItem(ROLE_KEY, role); } catch {}
+      state.actor = role;
+      state.presence[role] = { online: true, lastOpen: Date.now() };
+      lastSeenOpen[role] = state.presence[role].lastOpen;
+      persistState();
+      render();
+    }
+
+    function canEditProfile(who) {
+      if (!deviceRole) return true;
+      return deviceRole === who;
+    }
+
     function setActor(who) {
+      if (deviceRole && deviceRole !== who) {
+        state.actor = who;
+        showToast(who === "moh" ? "🔒 حالة محمد للعرض فقط — لا تملك صلاحية تعديلها" : "🔒 حالة سجى للعرض فقط — لا تملك صلاحية تعديلها");
+        render();
+        return;
+      }
+      if (!deviceRole) {
+        setDeviceRole(who);
+        return;
+      }
       state.actor = who;
       state.presence[who] = { online: true, lastOpen: Date.now() };
       lastSeenOpen[who] = state.presence[who].lastOpen;
@@ -848,8 +916,12 @@
     }
 
     function setStatus(statusId) {
-      const st = STATUSES.find(s => s.id === statusId) || STATUSES[5];
       const who = state.actor;
+      if (!canEditProfile(who)) {
+        showToast(who === "moh" ? "🔒 لا تملك صلاحية تعديل حالة محمد" : "🔒 لا تملك صلاحية تعديل حالة سجى");
+        return;
+      }
+      const st = STATUSES.find(s => s.id === statusId) || STATUSES[5];
       state[who] = { ...state[who], statusId: st.id, time: nowTime() };
       const name = who === "moh" ? "محمد" : "سجى";
       addLog(`حدّث ${name} حالته إلى «${st.label}»`);
@@ -858,9 +930,13 @@
     }
 
     function saveEnergy() {
+      const who = state.actor;
+      if (!canEditProfile(who)) {
+        showToast("🔒 لا تملك صلاحية تعديل طاقة الطرف الآخر");
+        return;
+      }
       const raw = Number(document.getElementById("energyInput").value);
       const energy = Number.isFinite(raw) ? Math.max(0, Math.min(100, Math.round(raw))) : 50;
-      const who = state.actor;
       state[who].energy = energy;
       state[who].time = nowTime();
       const name = who === "moh" ? "محمد" : "سجى";
@@ -871,9 +947,13 @@
 
     async function handleAvatarChange(file) {
       if (!file) return;
+      const who = state.actor;
+      if (!canEditProfile(who)) {
+        showToast("🔒 لا تملك صلاحية تغيير صورة الطرف الآخر");
+        return;
+      }
       const dataUrl = await readFileAsDataUrl(file);
       if (!dataUrl) return;
-      const who = state.actor;
       state[who].avatar = dataUrl;
       state[who].time = nowTime();
       persistState();
@@ -882,6 +962,10 @@
 
     function clearAvatar() {
       const who = state.actor;
+      if (!canEditProfile(who)) {
+        showToast("🔒 لا تملك صلاحية إزالة صورة الطرف الآخر");
+        return;
+      }
       state[who].avatar = "";
       persistState();
       render();
@@ -1197,6 +1281,13 @@
       document.getElementById("whoSaja").classList.toggle("active", state.actor === "saja");
       document.getElementById("whoMoh").classList.toggle("active", state.actor === "moh");
 
+      const canEditCurrent = canEditProfile(state.actor);
+      const editArea = document.getElementById("statusEditArea");
+      editArea.style.opacity = canEditCurrent ? "1" : "0.6";
+      editArea.querySelectorAll("button, input").forEach(el => {
+        el.disabled = !canEditCurrent;
+      });
+
       const actorName = state.actor === "moh" ? "محمد" : "سجى";
       const actorEnergy = state[state.actor].energy ?? 75;
       document.getElementById("energyTitle").textContent = `مقدار طاقة / تعب ${actorName} اليومي`;
@@ -1312,6 +1403,7 @@
       document.getElementById("unlockParentBtn").addEventListener("click", unlockParent);
       document.getElementById("lockParentBtn").addEventListener("click", lockParent);
       document.getElementById("googleSignInBtn").addEventListener("click", linkGoogleAccount);
+      document.getElementById("googleSignOutBtn").addEventListener("click", signOutGoogleAccount);
       document.getElementById("exportBackupBtn").addEventListener("click", exportBackupJson);
       document.getElementById("importBackupInput").addEventListener("change", (e) => importBackupJson(e.target.files?.[0]));
       document.getElementById("toggleStudyBtn").addEventListener("click", toggleStudyMode);
@@ -1336,6 +1428,9 @@
       }
     });
 
+    if (deviceRole) {
+      state.actor = deviceRole;
+    }
     spawnHearts();
     bindEvents();
     render();
