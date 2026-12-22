@@ -162,6 +162,10 @@
       background: rgba(255,255,255,0.22); border-radius: 999px; padding: 3px 8px; display: inline-block;
     }
     .member-time { font-size: 0.72rem; opacity: 0.82; margin-top: 4px; }
+    .member-last-seen {
+      font-size: 0.7rem; opacity: 0.9; margin-top: 4px;
+      background: rgba(255,255,255,0.16); border-radius: 999px; padding: 2px 7px; display: inline-block;
+    }
     .heart-bridge { font-size: 1.35rem; display: inline-block; animation: softPulse 2.4s ease-in-out infinite; }
 
     .note-bubble {
@@ -271,27 +275,6 @@
       100% { opacity: 1; transform: translateY(0); }
     }
 
-    .role-modal {
-      position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 20px;
-      background: rgba(43, 29, 53, 0.52); backdrop-filter: blur(6px);
-    }
-    .role-modal.hide { display: none; }
-    .role-card {
-      width: 100%; max-width: 370px; text-align: center;
-      background: #fff; border: 2px solid var(--border); border-radius: 30px;
-      padding: 24px 18px; box-shadow: 0 22px 50px rgba(43, 29, 53, 0.25);
-    }
-    .role-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
-    .role-choice-btn {
-      border: 2px solid var(--border); background: #fff7fb; color: var(--ink);
-      border-radius: 20px; padding: 16px 10px; font-weight: 900; font-size: 0.96rem;
-      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px;
-      transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease;
-    }
-    .role-choice-btn:active { transform: scale(0.96); }
-    .role-choice-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
-    .role-choice-btn span.emo { font-size: 2rem; }
-
     section:not(.hidden) {
       animation: viewFadeSlide 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
@@ -299,26 +282,6 @@
 </head>
 <body>
   <div class="hearts-bg" id="heartsBg" aria-hidden="true"></div>
-
-  <div class="role-modal hide" id="rolePickerModal" role="dialog" aria-modal="true" aria-labelledby="roleModalTitle">
-    <div class="role-card">
-      <div class="monogram" style="font-size:1.6rem;padding:10px 18px;"><span>M</span><span class="plus">+</span><span>S</span></div>
-      <h2 id="roleModalTitle" style="margin:14px 0 6px;font-weight:900;font-size:1.15rem;">من يستخدم هذا الجهاز؟</h2>
-      <p style="margin:0;color:var(--muted);font-size:0.86rem;line-height:1.5;">
-        اختر هويتك مرة واحدة ليظهر ملفك تلقائياً عند الفتح ويُمنع التعديل المتبادل على حالة الطرف الآخر.
-      </p>
-      <div class="role-choices">
-        <button class="role-choice-btn" id="pickRoleMoh" type="button">
-          <span class="emo">😎</span>
-          <span>أنا محمد</span>
-        </button>
-        <button class="role-choice-btn" id="pickRoleSaja" type="button">
-          <span class="emo">🌸</span>
-          <span>أنا سجى</span>
-        </button>
-      </div>
-    </div>
-  </div>
 
   <div class="splash hide" id="splashScreen">
     <div class="splash-card">
@@ -356,7 +319,6 @@
         <div>
           <h1>محمد وسجى</h1>
           <small id="onlineSummary">محمد: ⚪ غير متصل • سجى: ⚪ غير متصل</small>
-          <div><button type="button" id="changeRoleBtn" style="border:0;background:transparent;color:var(--accent);font-weight:800;font-size:0.74rem;padding:0;cursor:pointer;">تغيير الهوية</button></div>
         </div>
       </div>
       <div class="badges">
@@ -389,6 +351,7 @@
             <div class="member-status" id="mohStatus">مبسوط</div>
             <div class="member-energy" id="mohEnergyBadge">⚡ طاقة 80%</div>
             <div class="member-time" id="mohTime">الآن</div>
+            <div class="member-last-seen" id="mohLastSeen">آخر ظهور: غير مسجل</div>
           </div>
           <div class="heart-bridge">💗</div>
           <div class="member-box">
@@ -397,6 +360,7 @@
             <div class="member-status" id="sajaStatus">أذاكر</div>
             <div class="member-energy" id="sajaEnergyBadge">⚡ طاقة 75%</div>
             <div class="member-time" id="sajaTime">الآن</div>
+            <div class="member-last-seen" id="sajaLastSeen">آخر ظهور: غير مسجل</div>
           </div>
         </div>
         <div class="note-bubble">
@@ -701,8 +665,8 @@
 
     function checkRemoteNotifications(remote) {
       const now = Date.now();
-      const actor = state.actor;
-      const other = actor === "saja" ? "moh" : "saja";
+      const selfRole = deviceRole || state.actor;
+      const other = selfRole === "saja" ? "moh" : "saja";
       const otherName = other === "moh" ? "محمد" : "سجى";
       const otherOpen = remote.presence?.[other]?.lastOpen || 0;
 
@@ -712,7 +676,7 @@
       }
 
       const callAt = remote.lastCallAt || 0;
-      if (callAt && callAt !== lastSeenCall && remote.lastCaller && remote.lastCaller !== actor && now - callAt < 120000) {
+      if (callAt && callAt !== lastSeenCall && remote.lastCaller && remote.lastCaller !== selfRole && now - callAt < 120000) {
         lastSeenCall = callAt;
         const callerName = remote.lastCaller === "moh" ? "محمد" : "سجى";
         showToast(`📹 ${callerName} يتصل بك مكالمة فيديو الآن!`);
@@ -753,7 +717,8 @@
           renderGoogleStatus();
         });
 
-        const who = state.actor;
+        const who = deviceRole || state.actor;
+        state.actor = who;
         state.presence[who] = { online: true, lastOpen: Date.now() };
         lastSeenOpen[who] = state.presence[who].lastOpen;
         persistState();
@@ -763,12 +728,25 @@
           if (!remote || typeof remote !== "object") return;
           applyingRemote = true;
           checkRemoteNotifications(remote);
+          const selfRole = deviceRole || state.actor;
+          const mergedPresence = {
+            ...defaultState.presence,
+            ...(remote.presence || {}),
+            moh: { ...defaultState.presence.moh, ...(remote.presence?.moh || {}) },
+            saja: { ...defaultState.presence.saja, ...(remote.presence?.saja || {}) }
+          };
+          mergedPresence[selfRole] = {
+            ...mergedPresence[selfRole],
+            online: true,
+            lastOpen: Math.max(mergedPresence[selfRole]?.lastOpen || 0, state.presence?.[selfRole]?.lastOpen || Date.now())
+          };
           state = {
             ...defaultState,
             ...remote,
+            actor: deviceRole || remote.actor || state.actor,
             moh: { ...defaultState.moh, ...(remote.moh || {}) },
             saja: { ...defaultState.saja, ...(remote.saja || {}) },
-            presence: { ...defaultState.presence, ...(remote.presence || {}) },
+            presence: mergedPresence,
             subjects: Array.isArray(remote.subjects) ? remote.subjects : [],
             completedQuests: remote.completedQuests && typeof remote.completedQuests === "object" ? remote.completedQuests : {},
             memories: Array.isArray(remote.memories) ? remote.memories : [],
@@ -927,16 +905,11 @@
       if (role !== "moh" && role !== "saja") return;
       deviceRole = role;
       try { localStorage.setItem(ROLE_KEY, role); } catch {}
-      document.getElementById("rolePickerModal")?.classList.add("hide");
       state.actor = role;
       state.presence[role] = { online: true, lastOpen: Date.now() };
       lastSeenOpen[role] = state.presence[role].lastOpen;
       persistState();
       render();
-    }
-
-    function openRolePicker() {
-      document.getElementById("rolePickerModal")?.classList.remove("hide");
     }
 
     function canEditProfile(who) {
@@ -1301,13 +1274,48 @@
       });
     }
 
+    function formatLastSeen(role, isOnlineNow) {
+      const selfRole = deviceRole || state.actor;
+      if (role === selfRole || isOnlineNow) {
+        return "متصل الآن";
+      }
+      const ts = Number(state.presence?.[role]?.lastOpen || 0);
+      if (!ts) return "آخر ظهور: غير مسجل";
+
+      const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+      let relative = "";
+      if (diffSec < 60) {
+        relative = `منذ ${diffSec} ث`;
+      } else if (diffSec < 3600) {
+        relative = `منذ ${Math.floor(diffSec / 60)} د`;
+      } else if (diffSec < 86400) {
+        relative = `منذ ${Math.floor(diffSec / 3600)} س`;
+      } else {
+        relative = `منذ ${Math.floor(diffSec / 86400)} ي`;
+      }
+
+      const clock = new Date(ts).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+      return `آخر ظهور: ${relative} (${clock})`;
+    }
+
     function render() {
       const mohSt = STATUSES.find(s => s.id === state.moh.statusId) || STATUSES[5];
       const sajaSt = STATUSES.find(s => s.id === state.saja.statusId) || STATUSES[4];
 
-      const mohOnline = state.presence?.moh?.online ? "🟢 متصل" : "⚪ غير متصل";
-      const sajaOnline = state.presence?.saja?.online ? "🟢 متصل" : "⚪ غير متصل";
-      document.getElementById("onlineSummary").textContent = `محمد: ${mohOnline} • سجى: ${sajaOnline}`;
+      const selfRole = deviceRole || state.actor;
+      const isFreshOnline = (role) => {
+        if (role === selfRole) return true;
+        const p = state.presence?.[role];
+        if (!p?.online) return false;
+        return !p.lastOpen || (Date.now() - p.lastOpen < 10 * 60 * 1000);
+      };
+      const mohIsOnline = isFreshOnline("moh");
+      const sajaIsOnline = isFreshOnline("saja");
+      const mohOnline = mohIsOnline ? "🟢 متصل" : "⚪ غير متصل";
+      const sajaOnline = sajaIsOnline ? "🟢 متصل" : "⚪ غير متصل";
+      const mohShortSeen = mohIsOnline ? "الآن" : formatLastSeen("moh", false).replace("آخر ظهور: ", "");
+      const sajaShortSeen = sajaIsOnline ? "الآن" : formatLastSeen("saja", false).replace("آخر ظهور: ", "");
+      document.getElementById("onlineSummary").textContent = `محمد: ${mohOnline} (${mohShortSeen}) • سجى: ${sajaOnline} (${sajaShortSeen})`;
 
       document.getElementById("duoWidget").classList.toggle("study", state.studyMode);
       document.getElementById("modeBadge").textContent = state.studyMode ? "📘 وضع الدراسة نشط" : "💕 بطاقة اليوم";
@@ -1317,11 +1325,13 @@
       document.getElementById("mohStatus").textContent = mohSt.label;
       document.getElementById("mohEnergyBadge").textContent = `⚡ طاقة ${state.moh.energy ?? 80}%`;
       document.getElementById("mohTime").textContent = state.moh.time;
+      document.getElementById("mohLastSeen").textContent = formatLastSeen("moh", mohIsOnline);
 
       renderAvatar("sajaAvatar", state.saja.avatar, "🌸", "سجى");
       document.getElementById("sajaStatus").textContent = sajaSt.label;
       document.getElementById("sajaEnergyBadge").textContent = `⚡ طاقة ${state.saja.energy ?? 75}%`;
       document.getElementById("sajaTime").textContent = state.saja.time;
+      document.getElementById("sajaLastSeen").textContent = formatLastSeen("saja", sajaIsOnline);
 
       document.getElementById("noteText").textContent = `💌 «${state.note}»`;
 
@@ -1433,9 +1443,6 @@
 
       document.getElementById("whoSaja").addEventListener("click", () => setActor("saja"));
       document.getElementById("whoMoh").addEventListener("click", () => setActor("moh"));
-      document.getElementById("pickRoleMoh")?.addEventListener("click", () => setDeviceRole("moh"));
-      document.getElementById("pickRoleSaja")?.addEventListener("click", () => setDeviceRole("saja"));
-      document.getElementById("changeRoleBtn")?.addEventListener("click", openRolePicker);
       document.getElementById("energySlider").addEventListener("input", (e) => {
         document.getElementById("energyInput").value = e.target.value;
       });
@@ -1471,7 +1478,7 @@
     }
 
     window.addEventListener("pagehide", () => {
-      const who = state.actor;
+      const who = deviceRole || state.actor;
       if (state.presence?.[who]) {
         state.presence[who].online = false;
         persistState();
@@ -1480,13 +1487,24 @@
 
     if (deviceRole) {
       state.actor = deviceRole;
-    } else {
-      openRolePicker();
     }
     spawnHearts();
     bindEvents();
     render();
     initFirebaseSync();
+
+    setInterval(() => {
+      const selfRole = deviceRole || state.actor;
+      if (state.presence?.[selfRole]) {
+        state.presence[selfRole].online = true;
+        state.presence[selfRole].lastOpen = Date.now();
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+        if (dbRef && !applyingRemote) {
+          set(dbRef, state).catch(() => {});
+        }
+      }
+      render();
+    }, 15000);
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
