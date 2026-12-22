@@ -271,6 +271,27 @@
       100% { opacity: 1; transform: translateY(0); }
     }
 
+    .role-modal {
+      position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 20px;
+      background: rgba(43, 29, 53, 0.52); backdrop-filter: blur(6px);
+    }
+    .role-modal.hide { display: none; }
+    .role-card {
+      width: 100%; max-width: 370px; text-align: center;
+      background: #fff; border: 2px solid var(--border); border-radius: 30px;
+      padding: 24px 18px; box-shadow: 0 22px 50px rgba(43, 29, 53, 0.25);
+    }
+    .role-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+    .role-choice-btn {
+      border: 2px solid var(--border); background: #fff7fb; color: var(--ink);
+      border-radius: 20px; padding: 16px 10px; font-weight: 900; font-size: 0.96rem;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px;
+      transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+    .role-choice-btn:active { transform: scale(0.96); }
+    .role-choice-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .role-choice-btn span.emo { font-size: 2rem; }
+
     section:not(.hidden) {
       animation: viewFadeSlide 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
@@ -278,6 +299,26 @@
 </head>
 <body>
   <div class="hearts-bg" id="heartsBg" aria-hidden="true"></div>
+
+  <div class="role-modal hide" id="rolePickerModal" role="dialog" aria-modal="true" aria-labelledby="roleModalTitle">
+    <div class="role-card">
+      <div class="monogram" style="font-size:1.6rem;padding:10px 18px;"><span>M</span><span class="plus">+</span><span>S</span></div>
+      <h2 id="roleModalTitle" style="margin:14px 0 6px;font-weight:900;font-size:1.15rem;">من يستخدم هذا الجهاز؟</h2>
+      <p style="margin:0;color:var(--muted);font-size:0.86rem;line-height:1.5;">
+        اختر هويتك مرة واحدة ليظهر ملفك تلقائياً عند الفتح ويُمنع التعديل المتبادل على حالة الطرف الآخر.
+      </p>
+      <div class="role-choices">
+        <button class="role-choice-btn" id="pickRoleMoh" type="button">
+          <span class="emo">😎</span>
+          <span>أنا محمد</span>
+        </button>
+        <button class="role-choice-btn" id="pickRoleSaja" type="button">
+          <span class="emo">🌸</span>
+          <span>أنا سجى</span>
+        </button>
+      </div>
+    </div>
+  </div>
 
   <div class="splash hide" id="splashScreen">
     <div class="splash-card">
@@ -315,6 +356,7 @@
         <div>
           <h1>محمد وسجى</h1>
           <small id="onlineSummary">محمد: ⚪ غير متصل • سجى: ⚪ غير متصل</small>
+          <div><button type="button" id="changeRoleBtn" style="border:0;background:transparent;color:var(--accent);font-weight:800;font-size:0.74rem;padding:0;cursor:pointer;">تغيير الهوية</button></div>
         </div>
       </div>
       <div class="badges">
@@ -885,11 +927,16 @@
       if (role !== "moh" && role !== "saja") return;
       deviceRole = role;
       try { localStorage.setItem(ROLE_KEY, role); } catch {}
+      document.getElementById("rolePickerModal")?.classList.add("hide");
       state.actor = role;
       state.presence[role] = { online: true, lastOpen: Date.now() };
       lastSeenOpen[role] = state.presence[role].lastOpen;
       persistState();
       render();
+    }
+
+    function openRolePicker() {
+      document.getElementById("rolePickerModal")?.classList.remove("hide");
     }
 
     function canEditProfile(who) {
@@ -1386,6 +1433,9 @@
 
       document.getElementById("whoSaja").addEventListener("click", () => setActor("saja"));
       document.getElementById("whoMoh").addEventListener("click", () => setActor("moh"));
+      document.getElementById("pickRoleMoh")?.addEventListener("click", () => setDeviceRole("moh"));
+      document.getElementById("pickRoleSaja")?.addEventListener("click", () => setDeviceRole("saja"));
+      document.getElementById("changeRoleBtn")?.addEventListener("click", openRolePicker);
       document.getElementById("energySlider").addEventListener("input", (e) => {
         document.getElementById("energyInput").value = e.target.value;
       });
@@ -1430,6 +1480,8 @@
 
     if (deviceRole) {
       state.actor = deviceRole;
+    } else {
+      openRolePicker();
     }
     spawnHearts();
     bindEvents();
